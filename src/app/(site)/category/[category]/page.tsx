@@ -2,8 +2,12 @@ import { Metadata } from 'next';
 import prisma from '@/lib/prisma';
 import ArticleCard from '@/components/news/ArticleCard';
 
-export const dynamic = 'force-dynamic';
-export const revalidate = 0;
+export const revalidate = 3600;
+
+// Return [] so Docker builds don't need DB access while still enabling on-demand ISR caching
+export async function generateStaticParams() {
+  return [];
+}
 
 interface PageProps {
   params: Promise<{ category: string }>;

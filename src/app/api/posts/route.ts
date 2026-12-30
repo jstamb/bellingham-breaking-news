@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, revalidateTag } from 'next/cache';
 import prisma from '@/lib/prisma';
 import { validateApiKey } from '@/lib/api-auth';
 import { generateSlug } from '@/lib/utils';
@@ -113,9 +113,11 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    // Revalidate affected pages
+    // Revalidate affected pages and cached queries
+    revalidateTag('posts');
     revalidatePath('/');
     revalidatePath('/news');
+    revalidatePath('/sitemap.xml');
     revalidatePath(`/news/${slug}`);
     revalidatePath(`/category/${category.toLowerCase()}`);
 

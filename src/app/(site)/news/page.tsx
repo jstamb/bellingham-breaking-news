@@ -1,18 +1,20 @@
 import { Metadata } from 'next';
+import { unstable_cache } from 'next/cache';
 import prisma from '@/lib/prisma';
 import ArticleCard from '@/components/news/ArticleCard';
 
+// Keep dynamic so Docker builds without DATABASE_URL never bake an empty listing;
+// DB reads are cached for 1h via unstable_cache and invalidated via revalidateTag('posts').
 export const dynamic = 'force-dynamic';
-export const revalidate = 0;
 
 export const metadata: Metadata = {
   title: 'All News',
   description: 'Browse all the latest news from Bellingham and Whatcom County.',
 };
 
-async function getAllPosts() {
-  try {
-    return await prisma.post.findMany({
+const fetchAllPosts = unstable_cache(
+  async () => {
+    return prisma.post.findMany({
       where: { isPublished: true },
       orderBy: { publishedAt: 'desc' },
       select: {
@@ -27,6 +29,14 @@ async function getAllPosts() {
         publishedAt: true,
       },
     });
+  },
+  ['all-posts'],
+  { revalidate: 3600, tags: ['posts'] }
+);
+
+async function getAllPosts() {
+  try {
+    return await fetchAllPosts();
   } catch {
     return [];
   }

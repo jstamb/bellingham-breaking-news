@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import prisma from '@/lib/prisma';
@@ -6,14 +7,18 @@ import RelatedArticles from '@/components/news/RelatedArticles';
 import ArticleSchema from '@/components/seo/ArticleSchema';
 import BreadcrumbSchema from '@/components/seo/BreadcrumbSchema';
 
-export const dynamic = 'force-dynamic';
-export const revalidate = 0;
+export const revalidate = 3600;
+
+// Return [] so Docker builds don't need DB access while still enabling on-demand ISR caching
+export async function generateStaticParams() {
+  return [];
+}
 
 interface PageProps {
   params: Promise<{ slug: string }>;
 }
 
-async function getPost(slug: string) {
+const getPost = cache(async (slug: string) => {
   try {
     const post = await prisma.post.findUnique({
       where: { slug },
@@ -22,7 +27,7 @@ async function getPost(slug: string) {
   } catch {
     return null;
   }
-}
+});
 
 async function getRelatedPosts(category: string, excludeSlug: string) {
   try {

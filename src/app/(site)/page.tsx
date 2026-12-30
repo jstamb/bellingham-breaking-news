@@ -1,3 +1,4 @@
+import { unstable_cache } from 'next/cache';
 import prisma from '@/lib/prisma';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -7,8 +8,9 @@ import NewsletterWidget from '@/components/sidebar/NewsletterWidget';
 import TrendingSidebar from '@/components/sidebar/TrendingSidebar';
 import TipSubmit from '@/components/sidebar/TipSubmit';
 
+// Keep dynamic so Docker builds without DATABASE_URL never bake an empty homepage;
+// DB reads are cached for 1h via unstable_cache and invalidated via revalidateTag('posts').
 export const dynamic = 'force-dynamic';
-export const revalidate = 0;
 
 type Post = {
   slug: string;
@@ -19,12 +21,12 @@ type Post = {
   category: string;
   author: string;
   isBreaking: boolean;
-  publishedAt: Date;
+  publishedAt: Date | string;
 };
 
-async function getLatestPosts(limit: number = 12): Promise<Post[]> {
-  try {
-    return await prisma.post.findMany({
+const fetchLatestPosts = unstable_cache(
+  async (limit: number): Promise<Post[]> => {
+    return prisma.post.findMany({
       where: { isPublished: true },
       orderBy: { publishedAt: 'desc' },
       take: limit,
@@ -40,12 +42,20 @@ async function getLatestPosts(limit: number = 12): Promise<Post[]> {
         publishedAt: true,
       },
     });
+  },
+  ['latest-posts'],
+  { revalidate: 3600, tags: ['posts'] }
+);
+
+async function getLatestPosts(limit: number = 12): Promise<Post[]> {
+  try {
+    return await fetchLatestPosts(limit);
   } catch {
     return [];
   }
 }
 
-function formatDate(date: Date): string {
+function formatDate(date: Date | string): string {
   return new Date(date).toLocaleDateString('en-US', {
     month: 'long',
     day: 'numeric',

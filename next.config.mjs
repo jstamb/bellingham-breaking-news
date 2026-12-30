@@ -2,6 +2,7 @@
 const nextConfig = {
   output: 'standalone',
   reactStrictMode: true,
+  expireTime: 3600,
   images: {
     formats: ['image/avif', 'image/webp'],
     remotePatterns: [

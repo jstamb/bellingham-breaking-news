@@ -1,9 +1,10 @@
+import { unstable_cache } from 'next/cache';
 import Link from 'next/link';
 import prisma from '@/lib/prisma';
 
-async function getHeadlines() {
-  try {
-    const posts = await prisma.post.findMany({
+const fetchHeadlines = unstable_cache(
+  async () => {
+    return prisma.post.findMany({
       where: { isPublished: true },
       orderBy: { publishedAt: 'desc' },
       take: 10,
@@ -12,7 +13,14 @@ async function getHeadlines() {
         title: true,
       },
     });
-    return posts;
+  },
+  ['news-ticker-headlines'],
+  { revalidate: 3600, tags: ['posts'] }
+);
+
+async function getHeadlines() {
+  try {
+    return await fetchHeadlines();
   } catch {
     return [];
   }

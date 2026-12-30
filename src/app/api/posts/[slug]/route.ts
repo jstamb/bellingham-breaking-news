@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, revalidateTag } from 'next/cache';
 import prisma from '@/lib/prisma';
 import { validateApiKey } from '@/lib/api-auth';
 
@@ -60,9 +60,11 @@ export async function PATCH(request: NextRequest, props: { params: Promise<{ slu
       },
     });
 
-    // Revalidate affected pages
+    // Revalidate affected pages and cached queries
+    revalidateTag('posts');
     revalidatePath('/');
     revalidatePath('/news');
+    revalidatePath('/sitemap.xml');
     revalidatePath(`/news/${params.slug}`);
     revalidatePath(`/category/${updatedPost.category.toLowerCase()}`);
 
@@ -96,9 +98,12 @@ export async function DELETE(request: NextRequest, props: { params: Promise<{ sl
       where: { slug: params.slug },
     });
 
-    // Revalidate affected pages
+    // Revalidate affected pages and cached queries
+    revalidateTag('posts');
     revalidatePath('/');
     revalidatePath('/news');
+    revalidatePath('/sitemap.xml');
+    revalidatePath(`/news/${params.slug}`);
     revalidatePath(`/category/${post.category.toLowerCase()}`);
 
     return NextResponse.json({ success: true });

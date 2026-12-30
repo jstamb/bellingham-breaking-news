@@ -1,13 +1,14 @@
+import { unstable_cache } from 'next/cache';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import BreakingNewsBanner from '@/components/news/BreakingNewsBanner';
 import prisma from '@/lib/prisma';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 3600;
 
-async function getBreakingNews() {
-  try {
-    const breaking = await prisma.post.findFirst({
+const fetchBreakingNews = unstable_cache(
+  async () => {
+    return prisma.post.findFirst({
       where: {
         isPublished: true,
         isBreaking: true,
@@ -18,7 +19,14 @@ async function getBreakingNews() {
         title: true,
       },
     });
-    return breaking;
+  },
+  ['breaking-news'],
+  { revalidate: 3600, tags: ['posts'] }
+);
+
+async function getBreakingNews() {
+  try {
+    return await fetchBreakingNews();
   } catch {
     // Database not available during build
     return null;

@@ -16,9 +16,11 @@ export async function POST(request: NextRequest) {
     const { path, tag, all } = body;
 
     if (all) {
-      // Revalidate all main paths
+      // Revalidate all main paths and cached queries
+      revalidateTag('posts');
       revalidatePath('/');
       revalidatePath('/news');
+      revalidatePath('/sitemap.xml');
       revalidatePath('/category/[category]', 'page');
       revalidatePath('/news/[slug]', 'page');
       return NextResponse.json({ success: true, revalidated: 'all' });
